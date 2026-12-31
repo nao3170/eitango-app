@@ -206,6 +206,11 @@
     u.rate = rate;
     speechSynthesis.speak(u);
   }
+  // iPhoneのSafariは、最初の操作（タップ）の中で一度でも発音しないと、自動発音を止めてしまう。最初のタップで無音の発音をしておく
+  document.addEventListener("click", function () {
+    if (!window.speechSynthesis) return;
+    var u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u);
+  }, { once: true });
   // 単語を読む。答えを表示しているときは、続けて意味（【意味】の行）も読む
   function speakCard(c, withAnswer) {
     if (!window.speechSynthesis) return;
