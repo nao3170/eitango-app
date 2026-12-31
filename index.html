@@ -110,15 +110,10 @@
 (function () {
   var KEY = "eitango-v2";
   var ALL = window.CARDS;
-  var LEVELS = [
-    { v: "1", label: "レベル1（1〜1000位）" },
-    { v: "2", label: "レベル2（1001〜2000位）" },
-    { v: "3", label: "レベル3（2001〜3000位）" },
-    { v: "4", label: "レベル4（3001〜4000位）" },
-    { v: "5", label: "レベル5（4001位〜）" },
-    { v: "0", label: "その他（順位なし）" },
-    { v: "all", label: "全部" }
-  ];
+  // 頻度順位を500語ごとに区切る（1〜500位がレベル1 … 4001〜4163位がレベル9）
+  var LEVELS = [];
+  for (var li = 1; li <= 9; li++) LEVELS.push({ v: String(li), label: "レベル" + li + "（" + ((li - 1) * 500 + 1) + "〜" + (li * 500) + "位）" });
+  LEVELS.push({ v: "0", label: "その他（順位なし）" }, { v: "all", label: "全部" });
 
   function defaults() {
     return { locked: {}, easy: {}, log: {}, start: null, goal: "", daily: 100, size: 20, block: 10,
@@ -143,10 +138,10 @@
 
   // ---------- 共通 ----------
   function unlocked() { return ALL.filter(function (c) { return !st.locked[c.id]; }); }
-  // レベル: 頻度順位1〜1000はレベル1 … 順位のない語はレベル0（その他）
+  // レベル: 頻度順位1〜500はレベル1 … 順位のない語はレベル0（その他）
   function levelOf(c) {
     var m = c.b.match(/【頻度順位】(\d+)位/);
-    return m ? Math.ceil(Number(m[1]) / 1000) : 0;
+    return m ? Math.ceil(Number(m[1]) / 500) : 0;
   }
   function levelPool() {
     return unlocked().filter(function (c) { return st.level === "all" || levelOf(c) === Number(st.level); });
