@@ -11,7 +11,7 @@
 <script src="https://accounts.google.com/gsi/client" async></script>
 <style>
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; background: #f5f5f7; color: #1d1d1f; min-height: 100vh; }
+  body { margin: 0; touch-action: manipulation; /* 二度タップで拡大しない（ピンチ拡大は残す） */ font-family: -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; background: #f5f5f7; color: #1d1d1f; min-height: 100vh; }
   #layout { max-width: 960px; margin: 0 auto; padding: 12px 16px 40px; }
   .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
   .top .title { font-size: 20px; font-weight: 700; }
