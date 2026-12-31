@@ -392,7 +392,7 @@
     return i;
   }
 
-  // ---------- 端末どうしの同期（Google Apps Script → Drive の記録ファイル） ----------
+  // ---------- 端末どうしの同期（Googleログイン → Drive の記録ファイル） ----------
   function maxBy(x, y) {
     var r = Object.assign({}, x || {});
     Object.keys(y || {}).forEach(function (k) { r[k] = Math.max(r[k] || 0, y[k]); });
@@ -421,7 +421,7 @@
   }
   function setSync(msg) { var e = document.getElementById("syncmsg"); if (e) e.textContent = msg; }
   // Googleログイン（このアプリが作ったファイルだけを扱う権限 drive.file）
-  var GOOGLE_CLIENT_ID = "ここにGoogleのクライアントIDを入れる";
+  var GOOGLE_CLIENT_ID = "663202931065-ke3qm6fk0ps7548fcqnhu7vnlqbkvhuc.apps.googleusercontent.com";
   var FILE_NAME = "eitango-progress.json";
   var BASE = "https://www.googleapis.com/drive/v3/files";
   var accessToken = null;
@@ -465,6 +465,8 @@
       .catch(function (e) { setSync("同期できませんでした: " + e.message); });
   }
 
+  // 問題の途中から設定へ戻る。表示中の自動表示タイマーを止めてから移る
+  function backToSetup() { if (S) clearTimeout(S.autoT); showSetup(); }
   function showSetup() {
     stopClock(); S = null;
     app.innerHTML = "";
@@ -542,6 +544,7 @@
       el("span", { id: "sclock", text: "0:00.0" }),
       spkToggle(),
       undoBtn(),
+      el("button", { class: "undo", text: "⚙ 設定", on: { click: backToSetup } }),
     ]));
     app.appendChild(el("div", { class: "card", on: { click: cardTap } }, [
       el("div", { class: "timeline", id: "qtime", text: "0.0秒" }),
