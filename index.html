@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="英単語">
+<meta name="theme-color" content="#ffffff">
+<title>英単語</title>
+<link rel="manifest" href="manifest.webmanifest">
+<script src="https://accounts.google.com/gsi/client" async></script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; background: #f5f5f7; color: #1d1d1f; min-height: 100vh; }
+  #layout { max-width: 960px; margin: 0 auto; padding: 12px 16px 40px; }
+  .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .top .title { font-size: 20px; font-weight: 700; }
+  #tg { border: none; background: #e5e5ea; border-radius: 16px; padding: 6px 12px; font-size: 14px; }
+  #app { max-width: 480px; }
+  #side { display: none; }
+  #side.open { display: block; margin-top: 14px; }
+  h2 { font-size: 17px; margin: 4px 0 10px; }
+  .panel { background: #fff; border-radius: 16px; padding: 14px; margin-bottom: 12px; box-shadow: 0 2px 10px rgba(0,0,0,.05); }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 0; font-size: 15px; }
+  .row + .row { border-top: 1px solid #f0f0f2; }
+  .muted { color: #86868b; font-size: 13px; }
+  select, input[type=date] { font-size: 15px; padding: 5px 6px; border-radius: 8px; border: 1px solid #d2d2d7; background: #fff; max-width: 150px; }
+  .compact { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+  .ctl { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: #6e6e73; }
+  .ctl select, .ctl input { max-width: none; width: 100%; font-size: 15px; color: #1d1d1f; }
+  .bar { display: flex; justify-content: space-between; font-size: 14px; color: #6e6e73; margin-bottom: 10px; font-variant-numeric: tabular-nums; }
+  .card { background: #fff; border-radius: 18px; padding: 26px 20px; height: 360px; overflow-y: auto; display: flex; flex-direction: column; box-shadow: 0 2px 12px rgba(0,0,0,.06); }
+  .action { height: 84px; margin-top: 14px; display: flex; flex-direction: column; justify-content: flex-start; }
+  .action .btn-main { margin-top: 0; }
+  .action .grades { margin-top: 0; }
+  .word { font-size: 34px; font-weight: 700; text-align: center; margin: 16px 0 8px; word-break: break-word; }
+  .timeline { text-align: center; font-size: 15px; color: #6e6e73; font-variant-numeric: tabular-nums; }
+  .body { font-size: 16px; line-height: 1.7; margin-top: 14px; border-top: 1px solid #e5e5ea; padding-top: 12px; }
+  .body div { margin-bottom: 6px; }
+  .grades { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 16px; }
+  .btn { width: 100%; padding: 14px 4px; font-size: 16px; border-radius: 14px; border: none; color: #fff; font-weight: 600; }
+  .btn .key { display: block; font-size: 12px; font-weight: 500; opacity: .85; margin-top: 4px; }
+  .btn.faded { opacity: 0; transition: opacity .15s; }
+  .btn.pressed { animation: pop .4s ease-out forwards; }
+  @keyframes pop { 0% { transform: translateY(0) scale(1); opacity: 1; } 100% { transform: translateY(-70px) scale(1.15); opacity: 0; } }
+  .art { width: 100%; aspect-ratio: 3 / 2; background-size: 200% 200%; background-repeat: no-repeat; border-radius: 14px; margin-bottom: 10px; }
+  .undo { border: none; background: #4a1c6b; color: #fff; border-radius: 12px; padding: 4px 10px; font-size: 12px; font-weight: 600; }
+  .spk-toggle { border: none; background: #e5e5ea; color: #1d1d1f; border-radius: 12px; padding: 4px 10px; font-size: 12px; font-weight: 600; }
+  .body .meaning { font-size: 24px; font-weight: 700; line-height: 1.5; color: #0071e3; }
+  .btn-main { background: #0071e3; margin-top: 16px; }
+  .btn-sub { background: #e5e5ea; color: #1d1d1f; margin-top: 10px; }
+  .btn-retry { background: #4a1c6b; color: #fff; margin-top: 10px; }
+  .pair { display: flex; gap: 8px; margin-top: 16px; }
+  .pair .btn { flex: 1; margin-top: 0; }
+  .g-again { background: #ff3b30; }
+  .g-hard { background: #ff9f0a; }
+  .g-good { background: #34c759; }
+  .g-easy { background: #0a84ff; }
+  .speak { display: block; margin: 8px auto 0; padding: 8px 16px; border-radius: 20px; border: none; background: #f2f2f7; color: #1d1d1f; font-size: 15px; }
+  .ok { color: #248a3d; font-weight: 600; }
+  .ng { color: #d70015; font-weight: 600; }
+  .big { font-size: 22px; font-weight: 700; text-align: center; margin: 10px 0; }
+  .done { text-align: center; color: #6e6e73; font-size: 17px; }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .tile { background: #fff; border-radius: 14px; padding: 10px 8px; box-shadow: 0 2px 10px rgba(0,0,0,.05); text-align: center; }
+  .tile .muted { font-size: 12px; }
+  .tile .tv { font-size: 16px; font-weight: 700; margin-top: 3px; font-variant-numeric: tabular-nums; }
+  .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; text-align: center; font-size: 12px; }
+  .cal .wd { color: #86868b; padding: 2px 0; }
+  .cal .cell { min-height: 40px; border-radius: 8px; padding: 3px 1px; background: #fafafa; }
+  .cal .cell.today { outline: 2px solid #0071e3; }
+  .cal .cell.hit { background: #d8f5df; }
+  .cal .cell.plan { background: #e3efff; }
+  .cal .cell.finish { background: #ffe9b8; }
+  .cal .cnt { display: block; font-size: 10px; color: #248a3d; margin-top: 2px; }
+  /* 右側のスケジュールは一覧で見やすいように小さく詰める */
+  #side { font-size: 12px; }
+  #side h2 { font-size: 14px; margin: 0 0 6px; }
+  #side .tiles { grid-template-columns: repeat(3, 1fr); gap: 5px; margin-bottom: 8px; }
+  #side .tile { padding: 5px 3px; border-radius: 10px; }
+  #side .tile .muted { font-size: 10px; }
+  #side .tile .tv { font-size: 13px; margin-top: 1px; }
+  #side .panel { padding: 8px 10px; margin-bottom: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
+  #side .panel.calp { display: block; }
+  #side .row { display: flex; flex-direction: column; padding: 0; border: none; gap: 0; font-size: 12px; }
+  #side .row + .row { border: none; }
+  #side .row span:first-child { color: #86868b; font-size: 10px; }
+  #side .row span:last-child { font-weight: 600; font-size: 12px; }
+  #side .muted { font-size: 10px; }
+  #side .cal { font-size: 10px; gap: 2px; }
+  #side .cal .cell { min-height: 26px; padding: 2px 0; border-radius: 6px; }
+  #side .cal .cnt { font-size: 9px; }
+  @media (min-width: 760px) {
+    #layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: start; }
+    .top { grid-column: 1 / span 2; }
+    #app { max-width: none; }
+    #side { display: block !important; margin-top: 0; position: sticky; top: 12px; }
+    #tg { display: none; }
+  }
+</style>
+</head>
+<body>
+<div id="layout">
+  <div class="top"><span class="title">英単語</span><button id="tg">📅 スケジュール</button></div>
+  <div id="app"></div>
+  <aside id="side"></aside>
+</div>
+<script src="cards.js"></script>
+<script>
+(function () {
+  var KEY = "eitango-v2";
+  var ALL = window.CARDS;
+  var LEVELS = [
+    { v: "1", label: "レベル1（1〜1000位）" },
+    { v: "2", label: "レベル2（1001〜2000位）" },
+    { v: "3", label: "レベル3（2001〜3000位）" },
+    { v: "4", label: "レベル4（3001〜4000位）" },
+    { v: "5", label: "レベル5（4001位〜）" },
+    { v: "0", label: "その他（順位なし）" },
+    { v: "all", label: "全部" }
+  ];
+
+  function defaults() {
+    return { locked: {}, easy: {}, log: {}, start: null, goal: "", daily: 100, size: 20, block: 10,
+             level: "1", autoSec: 3, autoSpeak: true, stat: { n: 0, ok: 0 }, sr: {}, weak: {}, lockLog: {} };
+  }
+  var st = defaults();
+  try {
+    var saved = JSON.parse(localStorage.getItem(KEY) || "null");
+    if (saved) st = Object.assign(defaults(), saved);
+  } catch (e) { st = defaults(); }
+
+  function save() { localStorage.setItem(KEY, JSON.stringify(st)); }
+
+  // ---------- 日付 ----------
+  function dayKey(d) { return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
+  function midnight(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+  function addDays(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
+  function today() { return dayKey(new Date()); }
+  function fmtDate(d) { return (d.getMonth() + 1) + "/" + d.getDate(); }
+  // "2026-12-31" や "2026-1-5" を端末の日付として読む（new Date(文字列) はUTCになるので使わない）
+  function parseKey(s) { var p = s.split("-"); return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])); }
+
+  // ---------- 共通 ----------
+  function unlocked() { return ALL.filter(function (c) { return !st.locked[c.id]; }); }
+  // レベル: 頻度順位1〜1000はレベル1 … 順位のない語はレベル0（その他）
+  function levelOf(c) {
+    var m = c.b.match(/【頻度順位】(\d+)位/);
+    return m ? Math.ceil(Number(m[1]) / 1000) : 0;
+  }
+  function levelPool() {
+    return unlocked().filter(function (c) { return st.level === "all" || levelOf(c) === Number(st.level); });
+  }
+  // 苦手コーナー: 「もう一度」「難しい」で答えた語を登録し続ける。登録数がこの数に達すると開く
+  var WEAK_MIN = 10;
+  var SESSION_N = 100;   // 1回のセッションの問数（終わったら結果画面。「続けて」でいつでも次へ）
+  function weakPool() { return unlocked().filter(function (c) { return st.weak[c.id] && st.sr[c.id]; }); }
+  // 復習の時期が早い順（期限が過ぎた語が先。期限前の語も順に出す）
+  function pickWeak(n) {
+    return weakPool().sort(function (a, b) { return st.sr[a.id].due - st.sr[b.id].due; }).slice(0, n);
+  }
+  // 忘却曲線の復習: 期限（due）を過ぎた語を先に出し、次に未学習の語、最後に期限前の語を出す
+  function pickCards(n) {
+    var now = Date.now(), sr = st.sr, pool = levelPool();
+    var due = pool.filter(function (c) { return sr[c.id] && sr[c.id].due <= now; })
+                  .sort(function (a, b) { return sr[a.id].due - sr[b.id].due; });
+    var fresh = shuffle(pool.filter(function (c) { return !sr[c.id]; }));
+    var later = pool.filter(function (c) { return sr[c.id] && sr[c.id].due > now; })
+                    .sort(function (a, b) { return sr[a.id].due - sr[b.id].due; });
+    return due.concat(fresh, later).slice(0, n);
+  }
+  var GRADE_LABEL = { again: "もう一度", hard: "難しい", good: "正解", easy: "簡単" };
+  function shuffle(a) {
+    a = a.slice();
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+  function sec(ms) { return (ms / 1000).toFixed(1); }
+  function clockText(ms) {
+    var s = Math.floor(ms / 1000);
+    return Math.floor(s / 60) + ":" + (s % 60 < 10 ? "0" : "") + (s % 60) + "." + Math.floor((ms % 1000) / 100);
+  }
+  function isCorrect(g) { return g === "good" || g === "easy"; }
+
+  function el(tag, attrs, kids) {
+    var e = document.createElement(tag);
+    attrs = attrs || {};
+    for (var k in attrs) {
+      if (k === "on") { for (var ev in attrs.on) e.addEventListener(ev, attrs.on[ev]); }
+      else if (k === "text") e.textContent = attrs[k];
+      else if (k === "class") e.className = attrs[k];
+      else if (k === "id") e.id = attrs[k];
+      else e.setAttribute(k, attrs[k]);
+    }
+    (kids || []).forEach(function (c) {
+      if (c == null) return;
+      e.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+    });
+    return e;
+  }
+
+  // ---------- 発音 ----------
+  function say(text, lang, rate) {
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = lang;
+    u.rate = rate;
+    speechSynthesis.speak(u);
+  }
+  // 単語を読む。答えを表示しているときは、続けて意味（【意味】の行）も読む
+  function speakCard(c, withAnswer) {
+    if (!window.speechSynthesis) return;
+    speechSynthesis.cancel();
+    say(c.w.replace(/（.*?）/g, "").trim(), "en-US", 0.9);
+    if (withAnswer) {
+      var lines = c.b.split("<br>");
+      var meaning = lines.filter(function (l) { return l.indexOf("【意味】") === 0; })[0] || lines[0];
+      say(meaning.replace("【意味】", "").replace(/（.*?）/g, "").trim(), "ja-JP", 1);
+    }
+  }
+  function speakButton(c, withAnswer) {
+    return el("button", { class: "speak", text: "🔊 発音（スペース）", on: { click: function () { speakCard(c, withAnswer); } } });
+  }
+
+  // ---------- 効果音（Web Audio。最初の操作で有効化） ----------
+  var AC = null;
+  function tone(f0, f1, type, dur, vol, delay) {
+    if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state === "suspended") AC.resume();
+    var t = AC.currentTime + (delay || 0);
+    var o = AC.createOscillator(), g = AC.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g); g.connect(AC.destination);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+  var SOUNDS = {
+    again: function () { tone(180, 60, "sine", 0.35, 0.6); },                       // ボン
+    hard:  function () { tone(300, 700, "sawtooth", 0.3, 0.2); },                   // ビヨン
+    good:  function () { tone(880, 880, "triangle", 0.2, 0.4); },                   // ピン
+    easy:  function () { tone(660, 660, "triangle", 0.12, 0.35); tone(990, 990, "triangle", 0.2, 0.35, 0.1); } // ピロリン
+  };
+
+  // ---------- イラスト（1枚のシートを4分割して使う） ----------
+  // 左上・右上・右下・左下の順。背景を200%にして、各マスの位置を指定する
+  var POS = ["0% 0%", "100% 0%", "100% 100%", "0% 100%"];
+  var CHEER = [];   // クリアしたとき: カエル・フクロウの4種類ずつ
+  ["img/frog.jpg", "img/owl.jpg"].forEach(function (src) {
+    POS.forEach(function (p) { CHEER.push({ src: src, pos: p }); });
+  });
+  var CHEER_NG = POS.map(function (p) { return { src: "img/turtle.jpg", pos: p }; });   // クリアしなかったとき: 亀
+  function art(list) {
+    var pick = list[Math.floor(Math.random() * list.length)];
+    return el("div", { class: "art", style: "background-image:url('" + pick.src + "');background-position:" + pick.pos });
+  }
+
+  // ---------- 画面の部品 ----------
+  var app = document.getElementById("app");
+  var side = document.getElementById("side");
+  var tgBtn = document.getElementById("tg");
+  tgBtn.addEventListener("click", function () { side.classList.toggle("open"); });
+
+  var clock = null;   // セッションの時計
+  var S = null;       // 現在のセッション
+
+  function stopClock() { if (clock) { clearInterval(clock); clock = null; } }
+  function tick() {
+    if (!S) return;
+    var now = performance.now();
+    var a = document.getElementById("sclock");
+    if (a) a.textContent = clockText(now - S.t0);
+    var b = document.getElementById("qtime");
+    if (b && !S.revealed) b.textContent = sec(now - S.qStart) + "秒";
+  }
+
+  // ---------- 右側：スケジュール ----------
+  function renderSide() {
+    var pool = levelPool();
+    var dueCount = unlocked().filter(function (c) { return st.sr[c.id] && st.sr[c.id].due <= Date.now(); }).length;
+    // 1日の目標は「覚える語数」。今日覚えた語（レベル2回の「簡単」でロックされた語）を数える
+    var fin = finishInfo();
+    var t0 = midnight(new Date());
+    var todayWords = (st.lockLog || {})[today()] || 0;
+    var remain = Math.max(0, st.daily - todayWords);   // 今日の目標を覚え終えると 0
+    var acc = st.stat.n ? Math.round(st.stat.ok / st.stat.n * 100) + "%" : "-";
+    var elapsed = st.start ? Math.floor((t0 - parseKey(st.start)) / 86400000) + 1 : 0;
+
+    // 目標日があれば、そこまでに必要な1日の語数
+    var goalText = "";
+    if (st.goal) {
+      var goal = parseKey(st.goal);
+      var left = Math.floor((goal - t0) / 86400000) + 1;
+      goalText = left <= 0 ? "目標日を過ぎています" : "1日 " + Math.ceil(fin.left / left) + " 語（目標 " + fmtDate(goal) + "）";
+    }
+
+    var now = new Date(), y = now.getFullYear(), m = now.getMonth();
+    var first = new Date(y, m, 1).getDay();
+    var lastDay = new Date(y, m + 1, 0).getDate();
+    var cells = [];
+    ["日", "月", "火", "水", "木", "金", "土"].forEach(function (w) { cells.push(el("div", { class: "wd", text: w })); });
+    for (var b = 0; b < first; b++) cells.push(el("div", { class: "cell" }));
+    for (var d = 1; d <= lastDay; d++) {
+      var dt = new Date(y, m, d);
+      var cnt = (st.lockLog || {})[dayKey(dt)] || 0;
+      var cls = "cell";
+      if (dt.getTime() === t0.getTime()) cls += " today";
+      if (cnt >= st.daily && dt <= t0) cls += " hit";
+      if (fin.left > 0 && dt > t0 && dt <= fin.date) cls += " plan";
+      if (fin.left > 0 && dt.getTime() === fin.date.getTime()) cls += " finish";
+      cells.push(el("div", { class: cls }, [String(d), cnt && dt <= t0 ? el("span", { class: "cnt", text: String(cnt) }) : null]));
+    }
+
+    side.innerHTML = "";
+    side.appendChild(el("h2", { text: "スケジュール" }));
+    side.appendChild(el("div", { class: "tiles" }, [
+      el("div", { class: "tile" }, [el("div", { class: "muted", text: "正解率（累計）" }), el("div", { class: "tv", text: acc })]),
+      el("div", { class: "tile" }, [el("div", { class: "muted", text: "累計回答" }), el("div", { class: "tv", text: st.stat.n + " 問" })]),
+      el("div", { class: "tile" }, [el("div", { class: "muted", text: "今日の残り" }), el("div", { class: "tv", text: remain + " 語" })]),
+      el("div", { class: "tile" }, [el("div", { class: "muted", text: "出題できる語" }), el("div", { class: "tv", text: pool.length + " 語" })]),
+      el("div", { class: "tile" }, [el("div", { class: "muted", text: "復習の時期が来た語" }), el("div", { class: "tv", text: dueCount + " 語" })]),
+    ]));
+    side.appendChild(el("div", { class: "panel" }, [
+      el("div", { class: "row" }, [el("span", { text: "開始日" }), el("span", { text: st.start ? st.start + "（" + elapsed + "日目）" : "スタートで記録" })]),
+      el("div", { class: "row" }, [el("span", { text: "1日に覚える語数" }), el("span", { text: st.daily + " 語" })]),
+      el("div", { class: "row" }, [el("span", { text: "覚える語（残り）" }), el("span", { text: fin.left + " 語" })]),
+      el("div", { class: "row" }, [el("span", { text: "完了予定日" }), el("span", { text: fin.left ? fullDate(fin.date) + "（あと" + fin.days + "日）" : "完了" })]),
+      el("div", { class: "row" }, [el("span", { text: "今日の目標" }), el("span", { text: st.daily + " 語（覚えた " + todayWords + "・残 " + remain + "）" })]),
+      goalText ? el("div", { class: "row" }, [el("span", { text: "目標日までに" }), el("span", { text: goalText })]) : null,
+    ]));
+    side.appendChild(el("div", { class: "panel calp" }, [
+      el("div", { class: "muted", text: now.getFullYear() + "年" + (m + 1) + "月" }),
+      el("div", { class: "cal", style: "margin-top:6px" }, cells),
+      el("div", { class: "muted", style: "margin-top:8px", text: "緑＝目標達成　青＝完了までの予定　黄＝完了見込み日" }),
+    ]));
+  }
+
+  // ---------- 設定画面 ----------
+  function ctl(label, node) {
+    return el("label", { class: "ctl" }, [el("span", { text: label }), node]);
+  }
+  function sel(opts, cur, suffix, key, numeric) {
+    var s = el("select");
+    opts.forEach(function (v) {
+      var o = el("option", { value: String(v), text: (typeof v === "string" && v === "all") ? "全部" : v + suffix });
+      if (String(v) === String(cur)) o.selected = true;
+      s.appendChild(o);
+    });
+    s.addEventListener("change", function () {
+      st[key] = numeric ? Number(s.value) : s.value;
+      save(); renderSide();
+    });
+    return s;
+  }
+  function levelSel() {
+    var s = el("select");
+    LEVELS.forEach(function (L) {
+      var o = el("option", { value: L.v, text: L.label });
+      if (L.v === st.level) o.selected = true;
+      s.appendChild(o);
+    });
+    s.addEventListener("change", function () { st.level = s.value; save(); renderSide(); });
+    return s;
+  }
+  // 数字を直接入力する欄（範囲外なら元の値に戻す）
+  function numInput(cur, min, max, key) {
+    var i = el("input", { type: "number", min: String(min), max: String(max), value: String(cur) });
+    i.addEventListener("change", function () {
+      var v = Math.floor(Number(i.value));
+      if (!(v >= min && v <= max)) v = st[key];
+      i.value = String(v); st[key] = v; save(); renderSide(); setFin();
+    });
+    return i;
+  }
+  // 完了予定日: 覚えていない語数 ÷ 1日に覚える語数（今日を1日目とする）
+  function finishInfo() {
+    var left = unlocked().length;
+    var days = Math.ceil(left / st.daily);
+    var d = addDays(midnight(new Date()), Math.max(0, days - 1));
+    return { left: left, days: days, date: d };
+  }
+  function fullDate(d) { return d.getFullYear() + "/" + (d.getMonth() + 1) + "/" + d.getDate(); }
+  function finLabel() {
+    var f = finishInfo();
+    return f.left ? "完了予定日: " + fullDate(f.date) + "（あと " + f.days + " 日・1日 " + st.daily + " 語で計算）" : "全部覚えました";
+  }
+  function setFin() { var f = document.getElementById("fin"); if (f) f.textContent = finLabel(); }
+  function goalInput() {
+    var i = el("input", { type: "date", value: st.goal || "" });
+    i.addEventListener("change", function () { st.goal = i.value; save(); renderSide(); });
+    return i;
+  }
+
+  // ---------- 端末どうしの同期（Google Apps Script → Drive の記録ファイル） ----------
+  function maxBy(x, y) {
+    var r = Object.assign({}, x || {});
+    Object.keys(y || {}).forEach(function (k) { r[k] = Math.max(r[k] || 0, y[k]); });
+    return r;
+  }
+  // 2つの端末の記録を合わせる。設定（同期の情報など）は今の端末のものを使う
+  function mergeState(a, b) {
+    var m = Object.assign({}, a);
+    m.locked = Object.assign({}, a.locked, b.locked);
+    m.easy = maxBy(a.easy, b.easy);
+    m.weak = Object.assign({}, a.weak, b.weak);
+    m.log = maxBy(a.log, b.log);
+    m.lockLog = maxBy(a.lockLog, b.lockLog);
+    m.sr = {};
+    var ids = Object.assign({}, a.sr, b.sr);
+    Object.keys(ids).forEach(function (id) {
+      var x = (a.sr || {})[id], y = (b.sr || {})[id];
+      m.sr[id] = !x ? y : !y ? x : (x.lastT >= y.lastT ? x : y);   // 新しい方の記録を使う
+    });
+    m.stat = ((b.stat || {}).n || 0) > ((a.stat || {}).n || 0) ? b.stat : a.stat;
+    m.start = [a.start, b.start].filter(Boolean).sort(function (p, q) { return parseKey(p) - parseKey(q); })[0] || null;
+    m.goal = a.goal || b.goal || "";
+    m.total0 = a.total0 || b.total0;
+    Object.keys(m.weak).forEach(function (id) { if ((m.easy[id] || 0) >= 2) delete m.weak[id]; });
+    return m;
+  }
+  function setSync(msg) { var e = document.getElementById("syncmsg"); if (e) e.textContent = msg; }
+  // Googleログイン（このアプリが作ったファイルだけを扱う権限 drive.file）
+  var GOOGLE_CLIENT_ID = "ここにGoogleのクライアントIDを入れる";
+  var FILE_NAME = "eitango-progress.json";
+  var BASE = "https://www.googleapis.com/drive/v3/files";
+  var accessToken = null;
+  function syncNow() {
+    if (!window.google || !google.accounts) { setSync("Googleの認証を読み込めませんでした（通信を確認してください）"); return; }
+    if (accessToken) { doSync(); return; }
+    google.accounts.oauth2.initTokenClient({
+      client_id: GOOGLE_CLIENT_ID,
+      scope: "https://www.googleapis.com/auth/drive.file",
+      callback: function (resp) {
+        if (resp.error) { setSync("Googleログインに失敗しました: " + resp.error); return; }
+        accessToken = resp.access_token; doSync();
+      }
+    }).requestAccessToken();
+  }
+  function api(url, opts) {
+    opts = opts || {};
+    opts.headers = Object.assign({ Authorization: "Bearer " + accessToken }, opts.headers || {});
+    return fetch(url, opts).then(function (r) { if (!r.ok) throw new Error("Drive " + r.status); return r; });
+  }
+  // Drive上の記録ファイルを読み、今の端末の記録と合わせて、また書き戻す
+  function doSync() {
+    setSync("同期中…");
+    var id = null;
+    api(BASE + "?q=" + encodeURIComponent("name='" + FILE_NAME + "' and trashed=false") + "&fields=files(id)")
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (j.files && j.files[0]) {
+          id = j.files[0].id;
+          return api(BASE + "/" + id + "?alt=media").then(function (r) { return r.text(); });
+        }
+        return api(BASE, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: FILE_NAME, mimeType: "application/json" }) })
+          .then(function (r) { return r.json(); })
+          .then(function (f) { id = f.id; return ""; });
+      })
+      .then(function (txt) {
+        if (txt && txt.trim()) st = mergeState(st, JSON.parse(txt));
+        return api("https://www.googleapis.com/upload/drive/v3/files/" + id + "?uploadType=media", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(st) });
+      })
+      .then(function () { save(); showSetup(); setSync("同期しました（" + new Date().toLocaleTimeString() + "）"); })
+      .catch(function (e) { setSync("同期できませんでした: " + e.message); });
+  }
+
+  function showSetup() {
+    stopClock(); S = null;
+    app.innerHTML = "";
+    app.appendChild(el("h2", { text: "設定" }));
+    app.appendChild(el("div", { class: "panel" }, [
+      el("div", { class: "compact" }, [
+        ctl("出題レベル", levelSel()),
+        ctl("1ブロックの問数（1〜50）", numInput(st.block, 1, 50, "block")),
+        ctl("1日に覚える語数（1〜500）", numInput(st.daily, 1, 500, "daily")),
+        ctl("自動で答えを表示", sel([1, 2, 3, 4, 5], st.autoSec, "秒", "autoSec", true)),
+        ctl("完了目標日（任意）", goalInput()),
+      ]),
+      el("div", { id: "fin", class: "muted", style: "margin-top:10px", text: finLabel() }),
+    ]));
+    app.appendChild(el("div", { class: "panel" }, [
+      el("div", { class: "muted", text: "端末どうしの同期（Googleアカウント）" }),
+      el("button", { class: "btn btn-sub", text: "Googleで同期する", on: { click: syncNow } }),
+      el("div", { id: "syncmsg", class: "muted", style: "margin-top:6px", text: "" }),
+    ]));
+    app.appendChild(el("button", { class: "btn btn-main", text: "スタート", on: { click: function () {
+      if (!st.start) st.start = today();
+      if (!st.total0) st.total0 = 2 * ALL.length;   // 全語を「簡単」2回で完了するまでの回答数
+      save();
+      startSession();
+    } } }));
+    var wcount = weakPool().length;
+    var wdue = weakPool().filter(function (c) { return st.sr[c.id].due <= Date.now(); }).length;
+    var wb = el("button", { class: "btn btn-sub", text: wcount >= WEAK_MIN
+      ? "苦手コーナー（登録 " + wcount + " 語・今日の復習 " + wdue + " 語）"
+      : "苦手コーナー（あと " + (WEAK_MIN - wcount) + " 語で開きます）",
+      on: { click: function () { startSession(true); } } });
+    if (wcount < WEAK_MIN) wb.disabled = true;
+    app.appendChild(wb);
+    app.appendChild(el("button", { class: "btn btn-sub", text: "記録をリセット", on: { click: function () {
+      if (!confirm("ロックと記録をすべて消します。よろしいですか？")) return;
+      st = defaults(); save(); showSetup();
+    } } }));
+    renderSide();
+  }
+
+  // ---------- セッション ----------
+  function startSession(weak) {
+    var picked = shuffle(weak ? pickWeak(SESSION_N) : pickCards(SESSION_N));
+    if (picked.length === 0) { showSetup(); return; }
+    var n = picked.length;
+    var blocks = [];
+    for (var i = 0; i < picked.length; i += st.block) blocks.push(picked.slice(i, i + st.block));
+    S = { blocks: blocks, bi: 0, all: [], clears: 0, lockedNow: 0, t0: performance.now(), revealed: false, asking: false, busy: false, snaps: [], blockSnaps: [], weak: !!weak };
+    stopClock();
+    clock = setInterval(tick, 100);
+    startBlock();
+  }
+
+  function startBlock() {
+    var b = S.blocks[S.bi];
+    S.queue = b.filter(function (c) { return !st.locked[c.id]; });
+    S.first = {};          // 最初の回答だけを集計に使う
+    S.revealed = false;
+    S.blockDone = false;
+    if (S.queue.length === 0) { nextBlock(); return; }   // 全語ロック済みのブロックは飛ばす
+    showQuestion();
+  }
+
+  function showQuestion() {
+    var c = S.queue[0];
+    S.revealed = false;
+    S.asking = true;
+    S.blockDone = false;
+    S.qStart = performance.now();
+    clearTimeout(S.autoT);
+    S.autoT = setTimeout(function () { reveal(true); }, st.autoSec * 1000);
+    app.innerHTML = "";
+    app.appendChild(el("div", { class: "bar" }, [
+      el("span", { text: "ブロック " + (S.bi + 1) + "/" + S.blocks.length + "　残り " + S.queue.length }),
+      el("span", { id: "sclock", text: "0:00.0" }),
+      spkToggle(),
+      undoBtn(),
+    ]));
+    app.appendChild(el("div", { class: "card", on: { click: cardTap } }, [
+      el("div", { class: "timeline", id: "qtime", text: "0.0秒" }),
+      el("div", { class: "word", text: c.w }),
+      lastLine(c),
+      speakButton(c, false),
+      el("div", { class: "muted", style: "text-align:center", text: "まず意味を思い出してから表示してください" }),
+    ]));
+    app.appendChild(el("div", { class: "action" }, [
+      el("button", { class: "btn btn-main", text: "答えを見る（Z・X・C・V）", on: { click: function () { reveal(false); } } }),
+    ]));
+    tick();
+    if (st.autoSpeak) speakCard(c, false);   // 問題が出た瞬間に単語を読む（OFFなら読まない）
+  }
+
+  // カードのどこを押しても、答えを表示して読み上げる（ボタンを押したときは別の動作にする）
+  function cardTap(e) {
+    if (e.target.closest && e.target.closest("button")) return;
+    if (!S || !S.asking || S.busy) return;
+    var c = S.queue[0];
+    if (!S.revealed) reveal(false);
+    speakCard(c, S.revealed);
+  }
+
+  function reveal(auto) {
+    if (!S || !S.asking || S.revealed || S.busy) return;
+    clearTimeout(S.autoT);
+    var c = S.queue[0];
+    S.revealed = true;
+    S.qMs = performance.now() - S.qStart;
+    var body = el("div", { class: "body" });
+    c.b.split("<br>").forEach(function (line) {
+      body.appendChild(el("div", { class: line.indexOf("【意味】") === 0 ? "meaning" : "", text: line }));
+    });
+    var within = S.qMs <= 2000;
+    function gb(cls, label, key, g) {
+      return el("button", { class: "btn " + cls, "data-g": g, on: { click: function () { press(g); } } },
+        [label, el("span", { class: "key", text: key })]);
+    }
+    var grades = el("div", { class: "grades" }, [
+      gb("g-again", "もう一度", "Z", "again"),
+      gb("g-hard", "難しい", "X", "hard"),
+      gb("g-good", "正解", "C", "good"),
+      gb("g-easy", "簡単", "V", "easy"),
+    ]);
+    app.innerHTML = "";
+    app.appendChild(el("div", { class: "bar" }, [
+      el("span", { text: "ブロック " + (S.bi + 1) + "/" + S.blocks.length + "　残り " + S.queue.length }),
+      el("span", { id: "sclock", text: clockText(performance.now() - S.t0) }),
+      spkToggle(),
+      undoBtn(),
+    ]));
+    app.appendChild(el("div", { class: "card", on: { click: cardTap } }, [
+      el("div", { class: "timeline", text: "回答まで " + sec(S.qMs) + "秒（目安2秒）" + (auto ? "・自動で表示" : "") }),
+      el("div", { class: within ? "ok" : "ng", style: "text-align:center", text: within ? "2秒以内" : "2秒超過" }),
+      el("div", { class: "word", text: c.w }),
+      speakButton(c, true),
+      body,
+    ]));
+    app.appendChild(el("div", { class: "action" }, [grades]));
+  }
+
+  // キーボード：スペースは発音、答えの表示前は Z/X/C/V で表示、表示後は Z/X/C/V で回答
+  var KEYS = { z: "again", x: "hard", c: "good", v: "easy" };
+  document.addEventListener("keydown", function (e) {
+    // ブロック結果の画面: スペース＝次へ、Z＝このブロックをもう一度（クリアしていないときだけ）
+    if (S && S.blockDone && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      var kk = String(e.key).toLowerCase();
+      if (kk === " ") { e.preventDefault(); nextBlock(); return; }
+      if (kk === "z" && S.canRetry) { e.preventDefault(); retryBlock(); return; }
+    }
+    if (S && !S.busy && !e.ctrlKey && !e.metaKey && !e.altKey && String(e.key).toLowerCase() === "b") {
+      e.preventDefault(); undo(); return;
+    }
+    if (!S || !S.asking || S.busy || e.ctrlKey || e.metaKey || e.altKey) return;
+    var k = String(e.key).toLowerCase();
+    if (k === " ") { e.preventDefault(); speakCard(S.queue[0], S.revealed); return; }
+    if (!S.revealed) {
+      if (k in KEYS) { e.preventDefault(); reveal(false); }
+      return;
+    }
+    var g = KEYS[k];
+    if (g) { e.preventDefault(); press(g); }   // ボタンと同じ経路（音とアニメーション）
+  });
+
+  // 戻る（B）: 直前の回答を取り消して、その問題に戻す
+  function snapshot() {
+    return {
+      st: JSON.parse(JSON.stringify(st)), q: S.queue.slice(),
+      first: JSON.parse(JSON.stringify(S.first)), all: S.all.slice(),
+      clears: S.clears, lockedNow: S.lockedNow, bi: S.bi
+    };
+  }
+  function undo() {
+    if (!S || S.busy || S.summary) return;
+    // ブロックの1問目（まだ何も答えていない）で戻る → 前のブロックの結果画面へ
+    if (Object.keys(S.first).length === 0 && S.bi > 0 && S.blockSnaps.length) { backToPrevBlock(); return; }
+    if (!S.snaps.length) return;
+    var p = S.snaps.pop();
+    st = p.st; save();
+    S.queue = p.q; S.first = p.first; S.all = p.all;
+    S.clears = p.clears; S.lockedNow = p.lockedNow; S.bi = p.bi;
+    S.revealed = false; S.asking = true;
+    showQuestion();
+    renderSide();
+  }
+  function backToPrevBlock() {
+    var e = S.blockSnaps.pop();
+    st = e.st; save();
+    S.all = e.all; S.lastRS = e.rs; S.clears = e.clears; S.lockedNow = e.lockedNow; S.bi = e.bi;
+    S.queue = []; S.first = {}; S.lastClear = e.clear;
+    showBlockResult();
+    renderSide();
+  }
+  function undoBtn() {
+    return el("button", { class: "undo", text: "↶ 戻る（B）", on: { click: undo } });
+  }
+  // 自動発音のON/OFF（問題が出た瞬間に読み上げるかどうか）。押すと保存され、表示中のボタンも全部書き換える
+  function spkLabel() { return "🔈 自動発音: " + (st.autoSpeak ? "ON" : "OFF"); }
+  function spkToggle() {
+    return el("button", { class: "spk-toggle", text: spkLabel(), on: { click: function () {
+      st.autoSpeak = !st.autoSpeak; save();
+      if (!st.autoSpeak && window.speechSynthesis) speechSynthesis.cancel();
+      document.querySelectorAll(".spk-toggle").forEach(function (b) { b.textContent = spkLabel(); });
+    } } });
+  }
+
+  // 押したボタンだけ残して上に消えるアニメーションを見せてから記録する
+  function press(g) {
+    if (!S || !S.revealed || S.busy) return;
+    S.busy = true;
+    S.revealed = false;
+    try { if (SOUNDS[g]) SOUNDS[g](); } catch (e) { /* 音が出ない環境でも回答は進める */ }
+    app.querySelectorAll(".grades .btn").forEach(function (b) {
+      b.classList.add(b.getAttribute("data-g") === g ? "pressed" : "faded");
+    });
+    setTimeout(function () { if (S) { S.busy = false; grade(g); } }, 400);
+  }
+
+  function grade(g) {
+    S.snaps.push(snapshot());
+    if (S.snaps.length > 50) S.snaps.shift();
+    S.revealed = false;
+    clearTimeout(S.autoT);
+    var c = S.queue.shift();
+    if (!(c.id in S.first)) S.first[c.id] = { g: g, ms: S.qMs, id: c.id };
+    if (g === "again") S.queue.push(c);
+    if (g === "again" || g === "hard") st.weak[c.id] = true;   // 苦手として登録（消えずに残る）
+    updateSR(c, g);
+    if (g === "easy") {
+      st.easy[c.id] = (st.easy[c.id] || 0) + 1;
+      if (st.easy[c.id] >= 2) delete st.weak[c.id];   // 「簡単」を2回押したら苦手コーナーから消す
+      if (st.easy[c.id] >= 2 && !st.locked[c.id]) {
+        st.locked[c.id] = true; S.lockedNow++;
+        st.lockLog = st.lockLog || {};
+        st.lockLog[today()] = (st.lockLog[today()] || 0) + 1;   // 今日覚えた語数
+      }
+    }
+    st.log[today()] = (st.log[today()] || 0) + 1;
+    st.stat = st.stat || { n: 0, ok: 0 };
+    st.stat.n++;
+    if (isCorrect(g)) st.stat.ok++;
+    save();
+    renderSide();
+    if (S.queue.length === 0) finishBlock(); else showQuestion();
+  }
+
+  // 忘却曲線の記録（Anki の SM-2 に準拠）: 語ごとに易しさ（ease、初期250%）を持つ
+  //   もう一度 → 10分後、易しさ−20% / 難しい → 間隔×1.2、易しさ−15% / 正解 → 間隔×易しさ（初回1日）
+  //   簡単 → 間隔×易しさ×1.3、易しさ+15%（初回4日）
+  //   ※ 「もう一度」後の間隔（Anki の lapse 設定）は公式資料で未確認のため、再学習後は1日から数え直す
+  function updateSR(c, g) {
+    var now = Date.now();
+    var r = st.sr[c.id] || { iv: 0, due: 0, hist: [], ease: 2.5 };
+    var ease = r.ease || 2.5, iv = r.iv || 0;
+    // 期限を過ぎて回答した場合は、実際に経過した日数を使う（Anki と同じ考え方）
+    var elapsed = r.lastT ? (now - r.lastT) / 86400000 : 0;
+    var base = Math.max(iv, elapsed);
+    if (g === "again") { ease = Math.max(1.3, ease - 0.2); iv = 0; r.due = now + 10 * 60000; }
+    else {
+      if (g === "hard") { ease = Math.max(1.3, ease - 0.15); iv = Math.max(1, Math.round((iv || 1) * 1.2)); }
+      if (g === "good") iv = iv ? Math.round(base * ease) : 1;
+      if (g === "easy") { ease += 0.15; iv = iv ? Math.round(base * ease * 1.3) : 4; }
+      r.iv = iv; r.ease = ease;
+      r.due = now + iv * 86400000;
+    }
+    r.iv = iv; r.ease = ease;
+    r.last = g; r.lastT = now;
+    r.hist.push(g);
+    if (r.hist.length > 30) r.hist.shift();
+    st.sr[c.id] = r;
+  }
+  function lastLine(c) {
+    var r = st.sr[c.id];
+    if (!r) return el("div", { class: "muted", style: "text-align:center", text: "はじめての単語" });
+    var days = Math.floor((Date.now() - r.lastT) / 86400000);
+    return el("div", { class: "muted", style: "text-align:center", text: "前回：" + GRADE_LABEL[r.last] + "（" + (days ? days + "日前" : "今日") + "）" });
+  }
+
+  // ブロックの終わり: 結果を記録し、戻れるように直前の状態を保存してから結果を表示する
+  function finishBlock() {
+    S.revealed = false;
+    S.asking = false;
+    var rs = Object.keys(S.first).map(function (k) { return S.first[k]; });
+    S.lastRS = rs;
+    S.all = S.all.concat(rs);
+    var clear = blockRate(rs) >= 80;
+    if (clear) S.clears++;
+    S.lastClear = clear;   // もう一度やるときにクリア数を戻すため
+    S.blockSnaps.push({ st: JSON.parse(JSON.stringify(st)), all: S.all.slice(), rs: rs, clears: S.clears, lockedNow: S.lockedNow, bi: S.bi, clear: clear });
+    showBlockResult();
+  }
+  function blockRate(rs) {
+    var correct = rs.filter(function (r) { return isCorrect(r.g); }).length;
+    return rs.length ? Math.round(correct / rs.length * 100) : 0;
+  }
+  function showBlockResult() {
+    var rs = S.lastRS;
+    var total = rs.length;
+    var correct = rs.filter(function (r) { return isCorrect(r.g); }).length;
+    var rate = blockRate(rs);
+    var clear = rate >= 80;
+    var last = S.bi + 1 >= S.blocks.length;
+    S.blockDone = true;
+    S.canRetry = true;   // 合格したブロックでも「もう一度」できる
+    var btns = [el("button", { class: "btn btn-main", on: { click: nextBlock } },
+      [last ? "結果を見る" : "次のブロックへ", el("span", { class: "key", text: "スペース" })])];
+    btns.push(el("button", { class: "btn btn-retry", on: { click: retryBlock } },
+      ["このブロックをもう一度", el("span", { class: "key", text: "Z" })]));
+    app.innerHTML = "";
+    app.appendChild(el("div", { class: "bar" }, [
+      el("span", { text: "ブロック " + (S.bi + 1) + "/" + S.blocks.length + " 結果" }),
+      el("span", { id: "sclock", text: clockText(performance.now() - S.t0) }),
+      undoBtn(),
+    ]));
+    app.appendChild(el("div", { class: "card" }, [
+      art(clear ? CHEER : CHEER_NG),
+      el("div", { class: "big", text: "正解 " + correct + " / " + total + "（" + rate + "%）" }),
+      el("div", { class: clear ? "ok" : "ng", style: "text-align:center", text: clear ? "クリア！（80%以上）" : "80%未満のためクリアなし" }),
+      el("div", { class: "muted", style: "text-align:center; margin-top:10px", text: "ロックされた語：" + S.lockedNow + "（セッション全体）" }),
+    ]));
+    // 左に「もう一度」、右に「次へ」を並べる（btns は [次へ, もう一度] の順）
+    app.appendChild(el("div", { class: "pair" }, [btns[1], btns[0]]));
+    // クリアしたときに、苦手がたまっていれば苦手コーナーへ行けるボタンを出す（選ぶのは任意）
+    if (clear && weakPool().length >= WEAK_MIN) {
+      app.appendChild(el("button", { class: "btn btn-sub", text: "苦手コーナーへ（登録 " + weakPool().length + " 語）", on: { click: function () { startSession(true); } } }));
+    }
+  }
+
+  function retryBlock() {
+    if (S.lastClear) S.clears--;   // 合格したブロックをやり直すときは、クリア数を二重に数えない
+    S.all = S.all.filter(function (r) { return S.lastRS.indexOf(r) < 0; });
+    startBlock();
+  }
+
+  function nextBlock() {
+    S.blockDone = false;
+    S.bi++;
+    if (S.bi >= S.blocks.length) { showSummary(); return; }
+    startBlock();
+  }
+
+  function showSummary() {
+    stopClock();
+    S.summary = true;
+    var total = S.all.length;
+    var correct = S.all.filter(function (r) { return isCorrect(r.g); }).length;
+    var rate = total ? Math.round(correct / total * 100) : 0;
+    var avg = total ? S.all.reduce(function (s, r) { return s + r.ms; }, 0) / total : 0;
+    app.innerHTML = "";
+    app.appendChild(el("h2", { text: "セッション結果" }));
+    app.appendChild(el("div", { class: "panel" }, [
+      el("div", { class: "row" }, [el("span", { text: "回答数" }), el("span", { text: String(total) })]),
+      el("div", { class: "row" }, [el("span", { text: "正解率" }), el("span", { text: rate + "%" })]),
+      el("div", { class: "row" }, [el("span", { text: "平均回答時間" }), el("span", { text: sec(avg) + "秒" })]),
+      el("div", { class: "row" }, [el("span", { text: "クリアしたブロック" }), el("span", { text: S.clears + " / " + S.blocks.length })]),
+      el("div", { class: "row" }, [el("span", { text: "ロックした語" }), el("span", { text: String(S.lockedNow) })]),
+      el("div", { class: "row" }, [el("span", { text: "セッション時間" }), el("span", { text: clockText(performance.now() - S.t0) })]),
+    ]));
+    // 続けては通常の出題。苦手コーナーは、たまっていれば任意で選ぶ（強制しない）
+    app.appendChild(el("button", { class: "btn btn-main", text: "続けて新しい問題", on: { click: function () { startSession(); } } }));
+    var wc = weakPool().length;
+    if (wc >= WEAK_MIN) {
+      var wdue2 = weakPool().filter(function (c) { return st.sr[c.id].due <= Date.now(); }).length;
+      app.appendChild(el("div", { class: "panel" }, [
+        el("div", { class: "big", text: "苦手が " + wc + " 語たまっています" }),
+        el("div", { class: "muted", style: "text-align:center", text: "今日の復習 " + wdue2 + " 語" }),
+        el("button", { class: "btn btn-sub", text: "苦手コーナーをやる（やらなくてもOK）", on: { click: function () { startSession(true); } } }),
+      ]));
+    }
+    app.appendChild(el("button", { class: "btn btn-sub", text: "設定へ戻る", on: { click: showSetup } }));
+    renderSide();
+  }
+
+  showSetup();
+})();
+</script>
+</body>
+</html>
